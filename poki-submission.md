@@ -27,13 +27,9 @@ Pick the playable build / browser build option.
 
 **Build or video link**
 
-The game has to be online first. Easiest way:
+https://mrgiraffe1228.github.io/purrgo-pileup/
 
-1. Go to itch.io, create a new project, and set "Kind of project" to HTML.
-2. Upload `purrgo-pileup.zip` and tick "This file will be played in the browser".
-3. Set the viewport to 1280 × 720 and turn on the fullscreen button.
-4. Set visibility to Public so Poki can open it without logging in.
-5. Paste that itch.io page link here.
+This is GitHub Pages, served from the `game/` folder of the repo. It redeploys every time you push to `main`.
 
 **Show us what it looks like**
 
@@ -51,7 +47,7 @@ It's just two keys (plus holding space if you want a big jump), so it works fine
 
 **Has this game already been released on other platforms?** No.
 
-An itch.io page made just for this link doesn't count as a release, but if you'd rather not have it public, a hidden or unlisted gameplay video works for the link too.
+The GitHub Pages link is just a preview for Poki, so this is still a No.
 
 ## One last thing
 
