@@ -15,7 +15,7 @@ Purrgo Pileup
 
 **Describe your game in a few sentences**
 
-It's a pogo stick game where you play as a cat. You can only spin left and right, and the pogo always bounces you in the direction you're facing, so you're kind of aiming every jump. If you do a full flip before you land, your next bounce goes higher, and if you land on your head you flop over. Right now there are 12 levels over 4 worlds, and each world adds something new like fans, ice or saws. There's also a 2 player mode on one keyboard.
+It's a pogo stick game where you play as a cat. You can only spin left and right, and the pogo always bounces you the way you're facing, so you're kind of aiming every jump. You get 9 cats per level, and every time you wipe out that cat just stays there, and you can bounce off it like a trampoline. Some ledges are too high to reach normally, so you either land a flip (which boosts your next bounce) or drop a cat on purpose and use it as a launch pad. There are 12 levels over 4 worlds, plus a 2 player mode on one keyboard.
 
 **What game engine did you use?**
 
@@ -41,7 +41,7 @@ Upload these three from `promo/screens/`:
 
 **Why do you think your game is a good fit for Poki?**
 
-It's just two keys (plus holding space if you want a big jump), so it works fine on a laptop or a phone. You're playing straight away with no menus, and falling just puts you back at the last checkpoint. Flopping over is pretty funny, so it's fun to watch someone else play too, and I added the 2 player race because a lot of kids play Poki with a friend on the same keyboard. The Poki SDK is already in for ads between levels and rewarded ads.
+It's just two keys (plus holding space if you want a big jump), so it works fine on a laptop or a phone. You're playing straight away with no menus, and falling just puts you back at the last checkpoint. Flopping over is pretty funny, so it's fun to watch someone else play too, and I added the 2 player race because a lot of kids play Poki with a friend on the same keyboard. The Poki SDK is already in, with ads between levels and a rewarded ad for 3 extra cats when you run out.
 
 ## Where is the game already available?
 
