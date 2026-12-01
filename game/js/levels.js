@@ -89,7 +89,7 @@
     {
       name: 'Charge It',
       world: 0,
-      intro: 'too high? press ↓ to drop a cat, then bounce off it',
+      intro: 'too high? ↓ does a cat jump',
       build(b) {
         b.spawn(0, 0);
         b.isl(-160, 0, 320);
@@ -105,9 +105,9 @@
         // bounce off a dropped cat (or land a flip first) to get up there
         b.isl(1280, 820, 240);
         b.cp(1330, 820);
-        b.note(1420, 980, 'drop a cat (↓) and bounce off it');
+        b.note(1420, 980, 'too high? cat jump (↓)');
         b.coins(1540, 1000, 1580, 1200, 3);
-        b.isl(1600, 1290, 280);
+        b.isl(1600, 1290, 440);
         b.coin(1680, 1360);
         b.goal(1800, 1290);
       },

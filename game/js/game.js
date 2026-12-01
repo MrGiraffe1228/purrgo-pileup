@@ -37,28 +37,32 @@
 
   // ---------------- tuning ----------------
   const C = {
-    G: 1700, // gravity
-    BASE: 640, // normal bounce speed
-    SUPER: 1180, // fully charged bounce
-    JELLY: 1160,
-    JELLY_SUPER: 1480,
-    FLOP_BOOST: 1.45, // flopped cats are trampolines
+    G: 1900, // gravity (snappier than before, so jumps don't feel floaty)
+    BASE: 760, // normal bounce speed (~150px high)
+    SUPER: 1300, // fully charged bounce (~445px high)
+    JELLY: 1300,
+    JELLY_SUPER: 1600,
+    FLOP_BOOST: 1.35, // landing on a flopped cat is a trampoline
+    CAT_JUMP: 1500, // ↓ kicks your cat off and launches you along the stick (~590px)
     FLIP_MUL: [1, 1.3, 1.5, 1.65], // next-bounce boost for 0/1/2/3 flips
-    POWER_CAP: 1560,
-    L0: 40, // body centre to pogo tip
-    COMP: 9, // spring squish (px)
-    R: 16.5, // body radius
-    ROT_AIR: 8.2, // spin speed in the air (rad/s)
-    ROT_GROUND: 3.4, // spin speed while the pogo is planted
-    ROT_RESP: 16, // how fast spin speed follows input
-    PLANT_DOT: 0.2, // stick must point at least this much away from a surface to plant on it
-    CHARGE_T: 0.7,
+    POWER_CAP: 1700,
+    L0: 60, // body centre to pogo tip
+    COMP: 12, // spring squish (px)
+    R: 14, // body hitbox radius (a bit smaller than it's drawn, so grazes don't count)
+    ROT_MAX: 5.8, // top spin speed in the air (rad/s)
+    ROT_RAMP: 6, // how fast spin speeds up while you hold a key
+    ROT_STOP: 18, // how fast it stops when you let go
+    ROT_GROUND: 2.4, // spin speed while the pogo is planted
+    TUMBLE: 1.0, // past this angle with no key held, Pip eases back toward upright...
+    RIGHTING: 2.2, // ...at this speed (rad/s). Holding a key always overrides it
+    PLANT_DOT: 0.12, // stick must point at least this much away from a surface to plant on it
+    CHARGE_T: 0.65,
     AUTO_T: 0.06,
     RESPAWN: 0.35,
     CRUMBLE_T: 0.75,
-    MAX_FLOPS: 12,
+    MAX_FLOPS: 14,
     LIVES: 9, // cats per level
-    STEP: 1 / 120,
+    STEP: 1 / 240, // physics steps (small enough that fast bounces can't skip through thin platforms)
   };
 
   // ---------------- canvas ----------------
@@ -369,6 +373,7 @@
         return [s.x + s.w, s.y + offs, 1, 0];
     }
   }
+  const EDGE = 12; // how far past a corner the pogo tip can still stand
   const faceLen = (s, face) => (face === 'top' || face === 'bottom' ? s.w : s.h);
   function placeOnTip(p) {
     const [tx, ty] = faceTip(p.on, p.face, p.offs);
@@ -413,11 +418,44 @@
       if (h) return h;
     }
     for (const f of G.flops) {
-      if (f.removed) continue;
+      if (!flopSolid(f)) continue;
       const h = test(f);
       if (h) return h;
     }
     return null;
+  }
+
+  // a cat you just kicked off is see-through for a moment so it doesn't snag you
+  const flopSolid = (f) => !f.removed && !(f.ghostT > 0);
+
+  function solidAt(x, y) {
+    for (const s of G.L.solids) if (s.active && x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h) return s;
+    for (const f of G.flops) if (flopSolid(f) && x > f.x && x < f.x + f.w && y > f.y && y < f.y + f.h) return f;
+    return null;
+  }
+
+  function shaftCollide(p) {
+    const L = C.L0 - p.comp * C.COMP;
+    for (const u of [0.3, 0.55, 0.75, 0.9, 0.55, 0.9]) {
+      const sx = p.x - Math.sin(p.ang) * L * u,
+        sy = p.y + Math.cos(p.ang) * L * u;
+      const s = solidAt(sx, sy);
+      if (!s) continue;
+      const dl = sx - s.x,
+        dr = s.x + s.w - sx,
+        dtp = sy - s.y,
+        db = s.y + s.h - sy;
+      const m = Math.min(dl, dr, dtp, db);
+      const nx = m === dl ? -1 : m === dr ? 1 : 0,
+        ny = nx ? 0 : m === dtp ? -1 : 1;
+      p.x += nx * (m + 0.5);
+      p.y += ny * (m + 0.5);
+      const vn = (p.vx - (s.vx || 0)) * nx + (p.vy - (s.vy || 0)) * ny;
+      if (vn < 0) {
+        p.vx -= 1.3 * vn * nx;
+        p.vy -= 1.3 * vn * ny;
+      }
+    }
   }
 
   function hazard(p) {
@@ -492,10 +530,10 @@
     }
     if (p.state === 'won' || G.state !== 'play') return;
     if (p.bonkT > 0) p.bonkT -= dt;
-    // flop on purpose: leave a cat right here (it keeps your momentum, so you can throw it)
+    // ↓ = cat jump
     if (p.input.flop && !p.flopHeld) {
       p.flopHeld = true;
-      return wipeout(p, false, true);
+      return catJump(p);
     }
     if (!p.input.flop) p.flopHeld = false;
     if (p.state === 'planted') plantStep(p, dt);
@@ -513,8 +551,16 @@
     }
     if (p.vy > 1500) p.vy = 1500;
     p.vx *= 1 - 0.15 * dt;
-    // free spin, no auto-righting
-    p.angVel += (inp.tilt * C.ROT_AIR - p.angVel) * Math.min(1, dt * C.ROT_RESP);
+    // spin: ramps up while a key is held, stops quickly when released.
+    // Tumbling past TUMBLE with no key held eases you back toward upright.
+    let target = inp.tilt * C.ROT_MAX,
+      resp = C.ROT_RAMP;
+    if (!inp.tilt) {
+      resp = C.ROT_STOP;
+      const a = wrapAng(p.ang);
+      if (Math.abs(a) > C.TUMBLE) target = -Math.sign(a) * C.RIGHTING;
+    }
+    p.angVel += (target - p.angVel) * Math.min(1, dt * resp);
     p.ang += p.angVel * dt;
 
     const [ptx, pty] = tipPos(p);
@@ -561,22 +607,22 @@
       return false;
     };
     for (const s of G.L.solids) if (s.active && tipTest(s)) return;
-    for (const f of G.flops) if (!f.removed && tipTest(f)) return;
+    for (const f of G.flops) if (flopSolid(f) && tipTest(f)) return;
 
     // forgiveness: tip just missed the corner of a ledge while coming down mostly upright
     if (p.vy > 0 && Math.cos(p.ang) > 0.5) {
       const edgeTest = (s) => {
         if (!(pty <= s.prevY + 2 && ty > s.y && ty < s.y + 26)) return false;
-        let ex = null;
-        if (tx <= s.x && tx > s.x - 12) ex = 3;
-        else if (tx >= s.x + s.w && tx < s.x + s.w + 12) ex = s.w - 3;
-        if (ex === null) return false;
-        plant(p, s, 'top', ex);
+        if (!((tx <= s.x && tx > s.x - EDGE) || (tx >= s.x + s.w && tx < s.x + s.w + EDGE))) return false;
+        plant(p, s, 'top', tx - s.x);
         return true;
       };
       for (const s of G.L.solids) if (s.active && edgeTest(s)) return;
-      for (const f of G.flops) if (!f.removed && edgeTest(f)) return;
+      for (const f of G.flops) if (flopSolid(f) && edgeTest(f)) return;
     }
+
+    // the shaft collides too, so the stick can't slide through ledge corners
+    shaftCollide(p);
 
     // body vs solids
     for (let iter = 0; iter < 2; iter++) {
@@ -586,8 +632,9 @@
         // came down on your head... unless you're upright and the tip only just missed the ledge
         const s = h.s;
         const [ttx, tty] = tipPos(p);
-        const ex = ttx < s.x ? 4 : ttx > s.x + s.w ? s.w - 4 : ttx - s.x;
-        if (Math.cos(p.ang) > 0.6 && Math.abs(s.x + ex - ttx) < 36 && tty > s.y - 6 && tty - s.y < 36 && p.vy >= (s.vy || 0) - 40) return plant(p, s, 'top', ex);
+        const off = ttx < s.x ? s.x - ttx : ttx > s.x + s.w ? ttx - s.x - s.w : 0;
+        // plant where the tip actually is (up to EDGE past the corner), so there's no visible snap
+        if (Math.cos(p.ang) > 0.5 && off < EDGE && tty > s.y - 6 && tty - s.y < 40 && p.vy >= (s.vy || 0) - 40) return plant(p, s, 'top', ttx - s.x);
         return wipeout(p);
       }
       p.x += h.nx * h.pen;
@@ -619,7 +666,7 @@
     p.state = 'planted';
     p.on = s;
     p.face = face;
-    p.offs = clamp(offs, 0, faceLen(s, face));
+    p.offs = clamp(offs, -EDGE, faceLen(s, face) + EDGE);
     p.plantT = 0;
     p.charge = 0;
     p.charging = false;
@@ -667,7 +714,7 @@
       p.offs += p.slide * dt;
       p.slide *= Math.pow(0.7, dt);
     }
-    if (p.offs < -3 || p.offs > faceLen(s, p.face) + 3) return unplant(p, (s.vx || 0) + p.slide, s.vy || 0);
+    if (p.offs < -EDGE - 2 || p.offs > faceLen(s, p.face) + EDGE + 2) return unplant(p, (s.vx || 0) + p.slide, s.vy || 0);
     p.plantT += dt;
     const inp = p.input;
     const holding = inp.jump && !p.needRelease;
@@ -815,6 +862,51 @@
     }
   }
 
+  // Cat jump: your cat kicks off the pogo and you launch off it along the stick,
+  // in the air or on the ground. Costs one of your 9 cats, and the cat you kicked
+  // off stays in the level as a trampoline.
+  function catJump(p) {
+    if (G.mode === 'solo' && G.lives <= 1) {
+      AU.sfx.nope();
+      text(p.x, p.y - 50, 'last cat', null, 16);
+      return;
+    }
+    const ax = Math.sin(p.ang),
+      ay = -Math.cos(p.ang);
+    const [tx, ty] = tipPos(p);
+    const f = spawnFlop(p, true);
+    f.x = tx - f.w / 2;
+    f.y = ty - f.h / 2;
+    f.prevX = f.x;
+    f.prevY = f.y;
+    f.vx = -ax * 320 + p.vx * 0.2;
+    f.vy = -ay * 320;
+    f.ghostT = 0.3;
+    const power = Math.min(C.POWER_CAP, C.CAT_JUMP * C.FLIP_MUL[p.boost || 0]);
+    p.state = 'air';
+    p.on = null;
+    p.comp = 0;
+    p.charging = false;
+    p.charge = 0;
+    p.boost = 0;
+    p.x = tx + ax * C.L0;
+    p.y = ty + ay * C.L0;
+    p.vx = ax * power + p.vx * 0.15;
+    p.vy = ay * power;
+    p.angVel *= 0.3;
+    p.launchAng = p.ang;
+    p.sx = 0.8;
+    p.sy = 1.26;
+    p.flops++;
+    G.flopCount++;
+    if (G.mode === 'solo') G.lives--;
+    AU.sfx.catJump();
+    puff(tx, ty, 7);
+    for (let i = 0; i < 5; i++) part({ type: 'ring', x: tx, y: ty, vx: 0, vy: 0, life: 0.3, size: 10 + i * 3, color: A.COL.orange });
+    const cam = G.cams[p.i];
+    if (cam) cam.shake = Math.max(cam.shake, 3);
+  }
+
   function spawnFlop(p, onPurpose) {
     const f = {
       isFlop: true,
@@ -847,10 +939,12 @@
       alive[0].removed = true;
       puff(alive[0].x + 17, alive[0].y + 15, 6);
     }
+    return f;
   }
 
   function updateFlop(f, dt) {
     f.t += dt;
+    if (f.ghostT > 0) f.ghostT -= dt;
     if (f.squash > 0) f.squash = Math.max(0, f.squash - dt * 4);
     if (f.asleep) {
       const s = f.on;
@@ -1049,7 +1143,7 @@
   }
 
   function viewScale(vw, vh) {
-    return G.mode === 'versus' ? Math.min(vw / 400, vh / 620) : Math.min(vw / 500, vh / 570);
+    return G.mode === 'versus' ? Math.min(vw / 420, vh / 660) : Math.min(vw / 540, vh / 620);
   }
   function viewRect(i) {
     return G.mode === 'versus' ? [i * (W / 2), 0, W / 2, H] : [0, 0, W, H];
@@ -1135,6 +1229,7 @@
       t: G.rt + p.seed,
       seed: p.seed,
       comp: p.comp * C.COMP,
+      len: C.L0,
       sx: p.sx,
       sy: p.sy,
       eyes: face.eyes,
@@ -1307,7 +1402,7 @@
       const y = G.touchMode ? H - 150 * s : H - 44 * s;
       const l1 = G.touchMode ? 'arrows spin you. you bounce the way you point' : '← → (or A D) spin you. you bounce the way you point';
       const l2 = G.touchMode ? 'hold the orange button for a big bounce. land a flip for a boost' : 'hold space for a big bounce. land a flip for a boost';
-      const l3 = G.touchMode ? 'the cat button drops a cat. cats you leave behind are bouncy' : '↓ drops a cat on purpose. cats you leave behind are bouncy';
+      const l3 = G.touchMode ? 'cat button = cat jump: kick a cat off and launch off it' : '↓ = cat jump: kick a cat off and launch off it (costs a cat)';
       haloText(l1, W / 2, y - 22 * s, 16 * s, null, 'center', night);
       haloText(l2, W / 2, y + 1 * s, 14 * s, '#5D6680', 'center', night);
       haloText(l3, W / 2, y + 21 * s, 14 * s, '#5D6680', 'center', night);

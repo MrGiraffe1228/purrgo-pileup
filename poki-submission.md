@@ -15,7 +15,7 @@ Purrgo Pileup
 
 **Describe your game in a few sentences**
 
-It's a pogo stick game where you play as a cat. You can only spin left and right, and the pogo always bounces you the way you're facing, so you're kind of aiming every jump. You get 9 cats per level, and every time you wipe out that cat just stays there, and you can bounce off it like a trampoline. Some ledges are too high to reach normally, so you either land a flip (which boosts your next bounce) or drop a cat on purpose and use it as a launch pad. There are 12 levels over 4 worlds, plus a 2 player mode on one keyboard.
+It's a pogo stick game where you play as a cat. You can only spin left and right, and the pogo always bounces you the way you're facing, so you're kind of aiming every jump. You get 9 cats per level, and every time you wipe out that cat just stays there, and you can bounce off it like a trampoline. Some ledges are too high to reach normally, so you either land a flip (which boosts your next bounce) or kick your cat off mid-air and launch off it, which costs you a cat. There are 12 levels over 4 worlds, plus a 2 player mode on one keyboard.
 
 **What game engine did you use?**
 
