@@ -201,11 +201,6 @@
       sfx.boing(0.7 + 0.3 * (p || 0));
       noise(0.32, 0.07, 'bandpass', 350, 1500, { q: 0.7 });
     },
-    catJump() {
-      mew(-1, 0.06, 0, 0.26);
-      sfx.boing(1);
-      noise(0.28, 0.07, 'bandpass', 300, 1300, { q: 0.7 });
-    },
     jelly() {
       const r = rv(0.1);
       spring(150 * r, 260 * r, 0.34, 0.16, 9, 60);

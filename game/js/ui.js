@@ -149,7 +149,7 @@
          <canvas class="celebrate" width="240" height="150"></canvas>
          <div class="bigstars">${ICON.stars(st.stars)}</div>
          <div class="stats">
-           <div><span>cats left</span><b>${st.lives}/9</b></div>
+           <div><span>flops</span><b>${st.flops}</b></div>
            <div><span>time</span><b>${PP.fmtTime(st.time)}</b>${st.newBest ? '<i>new best</i>' : ''}</div>
            <div><span>fish</span><b>+${st.fish}</b></div>
          </div>
@@ -166,18 +166,6 @@
             A.drawGoalFront(c, g, t);
           });
         }
-      );
-    },
-
-    outOfCats() {
-      show(
-        'out',
-        `<h1>out of cats</h1>
-         <p class="sub">all 9 are lying around the level somewhere</p>
-         <div class="col">
-           <button class="btn main" data-act="retry" data-primary>try again</button>
-           <button class="btn" data-act="morecats">${ICON.tv} watch an ad for 3 more cats</button>
-         </div>`
       );
     },
 
@@ -340,18 +328,6 @@
       case 'replay':
         hide();
         return g.play(g.G.idx, 'solo');
-      case 'retry':
-        hide();
-        return g.play(g.G.idx, 'solo');
-      case 'morecats':
-        hide();
-        return PP.poki.rewardedBreak().then((ok) => {
-          if (ok) g.addLives(3);
-          else {
-            ui.outOfCats();
-            ui.toast("the ad didn't finish");
-          }
-        });
       case 'rematch':
         hide();
         return g.play(g.G.idx, 'versus');
