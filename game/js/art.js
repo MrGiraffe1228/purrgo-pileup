@@ -309,16 +309,17 @@
     c.lineJoin = 'round';
     c.lineCap = 'round';
     const comp = o.comp || 0;
-    const tipY = 40 - comp;
+    const tipY = (o.len || 60) - comp;
     if (!o.noStick) {
+      // long shaft from the handlebar down past the foot pegs, spring near the bottom
+      const sb = Math.max(26, tipY - 22);
       c.strokeStyle = INK;
       c.lineWidth = 4.4;
-      line(c, 0, -4, 0, 22.5);
+      line(c, 0, -4, 0, sb);
       c.strokeStyle = COL.red;
       c.lineWidth = 2;
-      line(c, 0, -4, 0, 22.5);
-      // spring
-      const y0 = 23,
+      line(c, 0, -4, 0, sb);
+      const y0 = sb + 1,
         y1 = tipY - 6;
       c.beginPath();
       c.moveTo(0, y0);
@@ -388,19 +389,19 @@
     c.lineCap = 'round';
     c.strokeStyle = INK;
     c.lineWidth = 4.4;
-    line(c, 0, -24, 0, 6);
-    line(c, -14, -18, 14, -18);
-    line(c, -10, 6, 10, 6);
+    line(c, 0, -34, 0, 16);
+    line(c, -14, -28, 14, -28);
+    line(c, -10, 0, 10, 0);
     c.strokeStyle = COL.red;
     c.lineWidth = 2;
-    line(c, 0, -24, 0, 6);
+    line(c, 0, -34, 0, 16);
     c.strokeStyle = INK;
     c.lineWidth = 1.8;
     c.beginPath();
-    c.moveTo(0, 7);
-    for (let i = 1; i <= 8; i++) c.lineTo(i % 2 ? 3.8 : -3.8, 7 + i * 1.6);
+    c.moveTo(0, 17);
+    for (let i = 1; i <= 8; i++) c.lineTo(i % 2 ? 3.8 : -3.8, 17 + i * 1.6);
     c.stroke();
-    rr(c, -3.6, 20, 7.2, 7, 3);
+    rr(c, -3.6, 30, 7.2, 7, 3);
     c.fillStyle = INK;
     c.fill();
     c.restore();
