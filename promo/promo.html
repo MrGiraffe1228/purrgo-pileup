@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purrgo Pileup Thumbnails</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #F6EEDF; color: #26304A; font-family: 'Grandstander', sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 18px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 18px; align-items: start; }
+  figure { margin: 0; }
+  canvas { width: 100%; height: auto; display: block; border: 2px solid #26304A; border-radius: 10px; }
+  figcaption { margin-top: 8px; display: flex; gap: 8px; align-items: center; font-size: 15px; }
+  button { font: inherit; font-weight: 700; font-size: 15px; padding: 7px 12px; border: 2px solid #26304A; border-radius: 8px; background: #fffaf1; color: #26304A; cursor: pointer; }
+  #status { margin-top: 14px; font-size: 15px; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>thumbnails</h1>
+  <div class="row">
+    <figure><canvas id="sq" width="628" height="628"></canvas><figcaption>628 × 628 <button data-dl="sq">download</button></figcaption></figure>
+    <figure><canvas id="wide" width="1280" height="720"></canvas><figcaption>1280 × 720 <button data-dl="wide">download</button></figcaption></figure>
+  </div>
+  <div id="status"></div>
+</main>
+<script src="../game/js/art.js"></script>
+<script>
+(function () {
+  const A = PP.art, FONT = "'Grandstander', sans-serif";
+  const names = { sq: 'thumb-628x628.png', wide: 'thumb-1280x720.png' };
+
+  function draw(c, w, h) {
+    const th = A.THEMES[0];
+    const S = Math.min(w, h) / 628;
+    const wide = w / h > 1.3;
+    A.drawBackground(c, 0, 0, w, h, th, wide ? 0 : 200, 120, S * 1.4, 2);
+    // ground and a ledge
+    const gy = h - 110 * S;
+    A.drawGround(c, { x: -30, y: gy, w: w + 60, h: 200 * S, x0: 11, y0: 3, kind: 'ground' }, th);
+    const lx = wide ? w * 0.68 : w * 0.56, ly = h * (wide ? 0.6 : 0.62);
+    A.drawGround(c, { x: lx, y: ly, w: 230 * S, h: 46 * S, x0: 7, y0: 9, kind: 'ground' }, th);
+    // the box on the ledge
+    c.save();
+    c.translate(lx + 160 * S, ly);
+    c.scale(S * 1.7, S * 1.7);
+    A.drawGoalBack(c, { x: 0, y: 0 }, 0);
+    A.drawGoalFront(c, { x: 0, y: 0 }, 0);
+    c.restore();
+    // a flopped cat on the ground for flavour
+    c.save();
+    c.translate(wide ? w * 0.47 : w * 0.18, gy);
+    c.scale(S * 2.1, S * 2.1);
+    A.drawFlop(c, { x: -17, y: -30, w: 34, h: 30, rot: Math.PI / 2, skin: 'pip', squash: 0, seed: 2 }, 1);
+    c.restore();
+    // dotted flip arc
+    const px = wide ? w * 0.56 : w * 0.48, py = h * (wide ? 0.34 : 0.5);
+    c.fillStyle = 'rgba(38,48,74,.35)';
+    for (let i = 0; i < 16; i++) {
+      const a = Math.PI * 0.95 + i * 0.13;
+      A.ell(c, px + Math.cos(a) * 120 * S, py + 30 * S + Math.sin(a) * 90 * S, 3.2 * S, 3.2 * S);
+      c.fill();
+    }
+    // Pip mid-flip
+    A.drawPip(c, { x: px, y: py, scale: 3.4 * S, ang: -0.9, t: 0.5, eyes: 'happy', mouth: 'open', noBlink: true, sx: 0.94, sy: 1.08 });
+    // fish
+    const fishAt = wide ? [[0.35, 0.5], [0.41, 0.42], [0.47, 0.37]] : [[0.12, 0.66], [0.2, 0.58], [0.28, 0.53]];
+    fishAt.forEach(([fx, fy]) => A.drawFish(c, w * fx, h * fy, 0, 2.2 * S));
+    // logo
+    if (wide) A.drawLogo(c, w * 0.25, h * 0.27, 120 * S, FONT);
+    else A.drawLogo(c, w * 0.5, h * 0.15, 86 * S, FONT);
+    A.drawGrain(c, 0, 0, w, h);
+  }
+
+  function render() {
+    for (const id of ['sq', 'wide']) {
+      const cv = document.getElementById(id);
+      draw(cv.getContext('2d'), cv.width, cv.height);
+    }
+  }
+  async function saveAll() {
+    const st = document.getElementById('status');
+    try {
+      for (const id of ['sq', 'wide']) {
+        const blob = await new Promise((r) => document.getElementById(id).toBlob(r, 'image/png'));
+        const res = await fetch('/__save?name=' + names[id], { method: 'POST', body: blob });
+        if (!res.ok) throw new Error(res.status);
+      }
+      st.textContent = 'saved to promo/';
+    } catch (e) {
+      st.textContent = 'open this through serve.py to save files, or use the download buttons';
+    }
+  }
+  document.querySelectorAll('[data-dl]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = document.getElementById(b.dataset.dl).toDataURL('image/png');
+      a.download = names[b.dataset.dl];
+      a.click();
+    })
+  );
+  const ready = document.fonts && document.fonts.load ? Promise.race([document.fonts.load('800 40px Grandstander'), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve();
+  ready.then(() => {
+    render();
+    if (location.search.includes('save')) saveAll();
+  });
+})();
+</script>
+</body>
+</html>
