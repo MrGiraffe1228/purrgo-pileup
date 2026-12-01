@@ -128,8 +128,17 @@
 <div id="panel" class="hidden"></div>
 <div id="toast"></div>
 
-<!-- Poki SDK (the game still runs without it) -->
-<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+<!-- Poki SDK. Skipped on preview hosts like github.io, where it logs an
+     "unauthorized hosting" warning. The game runs fine without it. -->
+<script>
+  window.PP_SDK = new Promise(function (done) {
+    if (/(\.github\.io|\.itch\.zone|\.netlify\.app)$/.test(location.hostname)) return done();
+    var s = document.createElement('script');
+    s.src = 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js';
+    s.onload = s.onerror = function () { done(); };
+    document.head.appendChild(s);
+  });
+</script>
 <script src="js/poki.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/art.js"></script>
@@ -141,7 +150,7 @@
     var fontsReady = (document.fonts && document.fonts.load)
       ? Promise.race([document.fonts.load("700 20px Grandstander"), new Promise(function (r) { setTimeout(r, 1500); })])
       : Promise.resolve();
-    Promise.all([PP.poki.init(), fontsReady]).then(function () {
+    Promise.all([window.PP_SDK.then(function () { return PP.poki.init(); }), fontsReady]).then(function () {
       PP.game.boot();
       PP.ui.syncSoundBtn();
       PP.poki.loadingFinished();
