@@ -89,7 +89,6 @@
     {
       name: 'Charge It',
       world: 0,
-      intro: 'too high? ↓ does a cat jump',
       build(b) {
         b.spawn(0, 0);
         b.isl(-160, 0, 320);
@@ -101,15 +100,13 @@
         b.cp(865, 520);
         b.coins(950, 600, 1010, 640, 2);
         b.isl(1060, 680, 160);
-        // the wall at the end is too tall for a normal charged bounce:
-        // bounce off a dropped cat (or land a flip first) to get up there
+        // the last ledge needs a full charge
         b.isl(1280, 820, 240);
         b.cp(1330, 820);
-        b.note(1420, 980, 'too high? cat jump (↓)');
-        b.coins(1540, 1000, 1580, 1200, 3);
-        b.isl(1600, 1290, 440);
-        b.coin(1680, 1360);
-        b.goal(1800, 1290);
+        b.coins(1540, 960, 1580, 1120, 3);
+        b.isl(1600, 1200, 340);
+        b.coin(1680, 1270);
+        b.goal(1800, 1200);
       },
     },
     {

@@ -43,7 +43,6 @@
     JELLY: 1300,
     JELLY_SUPER: 1600,
     FLOP_BOOST: 1.35, // landing on a flopped cat is a trampoline
-    CAT_JUMP: 1500, // ↓ kicks your cat off and launches you along the stick (~590px)
     FLIP_MUL: [1, 1.3, 1.5, 1.65], // next-bounce boost for 0/1/2/3 flips
     POWER_CAP: 1700,
     L0: 60, // body centre to pogo tip
@@ -61,7 +60,6 @@
     RESPAWN: 0.35,
     CRUMBLE_T: 0.75,
     MAX_FLOPS: 14,
-    LIVES: 9, // cats per level
     STEP: 1 / 240, // physics steps (small enough that fast bounces can't skip through thin platforms)
   };
 
@@ -117,12 +115,12 @@
 
   // ---------------- input ----------------
   const keys = {};
-  const touch = { l: false, r: false, j: false, f: false };
+  const touch = { l: false, r: false, j: false };
   let mouseDown = false;
   const MAPS = {
-    solo: { l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], j: ['Space', 'KeyW', 'ArrowUp', 'KeyZ'], f: ['KeyS', 'ArrowDown', 'KeyX'] },
-    p1: { l: ['KeyA'], r: ['KeyD'], j: ['KeyW', 'Space'], f: ['KeyS'] },
-    p2: { l: ['ArrowLeft'], r: ['ArrowRight'], j: ['ArrowUp', 'Enter', 'ShiftRight', 'Numpad0'], f: ['ArrowDown'] },
+    solo: { l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], j: ['Space', 'KeyW', 'ArrowUp', 'KeyZ'] },
+    p1: { l: ['KeyA'], r: ['KeyD'], j: ['KeyW', 'Space'] },
+    p2: { l: ['ArrowLeft'], r: ['ArrowRight'], j: ['ArrowUp', 'Enter', 'ShiftRight', 'Numpad0'] },
   };
   const BLOCK = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
@@ -146,7 +144,7 @@
   });
   window.addEventListener('blur', () => {
     for (const k in keys) keys[k] = false;
-    touch.l = touch.r = touch.j = touch.f = false;
+    touch.l = touch.r = touch.j = false;
     mouseDown = false;
   });
   cv.addEventListener('mousedown', (e) => {
@@ -181,7 +179,6 @@
   bindTouchButton('tL', 'l');
   bindTouchButton('tR', 'r');
   bindTouchButton('tJ', 'j');
-  bindTouchButton('tF', 'f');
   function setTouchMode(v) {
     if (G.touchMode === v) return;
     G.touchMode = v;
@@ -195,7 +192,6 @@
       const r = G.bot(p, G);
       p.input.tilt = r.tilt || 0;
       p.input.jump = !!r.jump;
-      p.input.flop = !!r.flop;
       if (!r.jump) p.needRelease = false;
       return;
     }
@@ -203,17 +199,14 @@
     const k = (a) => a.some((c) => keys[c]);
     let l = k(m.l),
       r = k(m.r),
-      j = k(m.j),
-      f = k(m.f);
+      j = k(m.j);
     if (p.map === 'solo') {
       l = l || touch.l;
       r = r || touch.r;
       j = j || touch.j || mouseDown;
-      f = f || touch.f;
     }
     p.input.tilt = (r ? 1 : 0) - (l ? 1 : 0);
     p.input.jump = j;
-    p.input.flop = f;
     if (!j) p.needRelease = false;
   }
 
@@ -266,7 +259,6 @@
       cp: null,
       deadT: 0,
       input: { tilt: 0, jump: false, flop: false },
-      flopHeld: true,
       needRelease: true,
       flops: 0,
       trailT: 0,
@@ -313,8 +305,6 @@
     G.winner = -1;
     G.hitstop = 0;
     G.paused = false;
-    G.lives = mode === 'solo' ? C.LIVES : Infinity;
-    G.livesMax = C.LIVES;
     AU.setWorld(def.world);
     AU.chargeStop();
     if (mode === 'solo') G.players = [makePlayer(0, 'pip', save.d.trail, 'solo')];
@@ -343,7 +333,6 @@
     p.charge = 0;
     p.charging = false;
     p.needRelease = true;
-    p.flopHeld = true;
     p.hist.length = 0;
     p.sx = 0.7;
     p.sy = 1.3;
@@ -530,12 +519,6 @@
     }
     if (p.state === 'won' || G.state !== 'play') return;
     if (p.bonkT > 0) p.bonkT -= dt;
-    // ↓ = cat jump
-    if (p.input.flop && !p.flopHeld) {
-      p.flopHeld = true;
-      return catJump(p);
-    }
-    if (!p.input.flop) p.flopHeld = false;
     if (p.state === 'planted') plantStep(p, dt);
     else airStep(p, dt);
   }
@@ -851,60 +834,6 @@
       part({ type: 'stick', x: tx, y: ty - 10, vx: rand(-200, 200), vy: -480, g: 1500, life: 1, rot: p.ang, vr: rand(-12, 12), fade: false });
       puff(p.x, p.y, 6);
     }
-    if (G.mode === 'solo') {
-      G.lives--;
-      if (G.lives <= 0) {
-        G.state = 'out';
-        AU.chargeStop();
-        PP.poki.gameplayStop();
-        setTimeout(() => PP.ui.outOfCats(), 700);
-      }
-    }
-  }
-
-  // Cat jump: your cat kicks off the pogo and you launch off it along the stick,
-  // in the air or on the ground. Costs one of your 9 cats, and the cat you kicked
-  // off stays in the level as a trampoline.
-  function catJump(p) {
-    if (G.mode === 'solo' && G.lives <= 1) {
-      AU.sfx.nope();
-      text(p.x, p.y - 50, 'last cat', null, 16);
-      return;
-    }
-    const ax = Math.sin(p.ang),
-      ay = -Math.cos(p.ang);
-    const [tx, ty] = tipPos(p);
-    const f = spawnFlop(p, true);
-    f.x = tx - f.w / 2;
-    f.y = ty - f.h / 2;
-    f.prevX = f.x;
-    f.prevY = f.y;
-    f.vx = -ax * 320 + p.vx * 0.2;
-    f.vy = -ay * 320;
-    f.ghostT = 0.3;
-    const power = Math.min(C.POWER_CAP, C.CAT_JUMP * C.FLIP_MUL[p.boost || 0]);
-    p.state = 'air';
-    p.on = null;
-    p.comp = 0;
-    p.charging = false;
-    p.charge = 0;
-    p.boost = 0;
-    p.x = tx + ax * C.L0;
-    p.y = ty + ay * C.L0;
-    p.vx = ax * power + p.vx * 0.15;
-    p.vy = ay * power;
-    p.angVel *= 0.3;
-    p.launchAng = p.ang;
-    p.sx = 0.8;
-    p.sy = 1.26;
-    p.flops++;
-    G.flopCount++;
-    if (G.mode === 'solo') G.lives--;
-    AU.sfx.catJump();
-    puff(tx, ty, 7);
-    for (let i = 0; i < 5; i++) part({ type: 'ring', x: tx, y: ty, vx: 0, vy: 0, life: 0.3, size: 10 + i * 3, color: A.COL.orange });
-    const cam = G.cams[p.i];
-    if (cam) cam.shake = Math.max(cam.shake, 3);
   }
 
   function spawnFlop(p, onPurpose) {
@@ -1051,12 +980,11 @@
         bonus += 50;
       }
       save.d.coins += bonus;
-      const lives = Math.min(G.lives, C.LIVES);
-      const stars = lives >= 7 ? 3 : lives >= 4 ? 2 : 1;
+      const stars = G.flopCount <= 2 ? 3 : G.flopCount <= 6 ? 2 : 1;
       save.d.stars = save.d.stars || {};
       save.d.stars[G.idx] = Math.max(save.d.stars[G.idx] || 0, stars);
       save.write();
-      setTimeout(() => PP.ui.complete({ idx: G.idx, time, best: save.d.best[G.idx], newBest: newBest && prev != null, flops: G.flopCount, lives, stars, fish: G.coinCount + bonus, beat }), 1100);
+      setTimeout(() => PP.ui.complete({ idx: G.idx, time, best: save.d.best[G.idx], newBest: newBest && prev != null, flops: G.flopCount, stars, fish: G.coinCount + bonus, beat }), 1100);
     } else setTimeout(() => PP.ui.versusWin(p.i), 1100);
   }
 
@@ -1362,22 +1290,12 @@
     haloText(ct, x, y + 1, 17 * s, null, 'left', night);
     ctx.font = '700 ' + Math.round(17 * s) + 'px ' + FONT;
     x += ctx.measureText(ct).width + 18 * s;
-    if (!showLevel) {
-      // versus: plain flop count
-      A.drawPip(ctx, { x: x + 9 * s, y: y + 2 * s, ang: Math.PI / 2, skin: 'pip', noStick: true, eyes: 'x', mouth: 'tongue', scale: 0.42 * s, t: 0 });
-      haloText(String(flops), x + 22 * s, y + 1, 17 * s, null, 'left', night);
-      return;
-    }
-    haloText(fmtTime(G.time), x, y + 1, 17 * s, null, 'left', night);
-    // cats left: one head per life, used ones greyed out
-    const ly = y + 30 * s;
-    const total = Math.max(G.livesMax, G.lives);
-    for (let i = 0; i < total; i++) {
-      const alive = i < G.lives;
-      ctx.globalAlpha = alive ? 1 : 0.3;
-      A.drawPip(ctx, { x: x0 + 9 * s + i * 21 * s, y: ly + 3 * s, skin: 'pip', noStick: true, eyes: alive ? 'open' : 'x', mouth: alive ? 'smile' : 'tongue', noBlink: true, scale: 0.42 * s, t: 0 });
-    }
-    ctx.globalAlpha = 1;
+    A.drawPip(ctx, { x: x + 9 * s, y: y + 2 * s, ang: Math.PI / 2, skin: 'pip', noStick: true, eyes: 'x', mouth: 'tongue', scale: 0.42 * s, t: 0 });
+    x += 22 * s;
+    haloText(String(flops), x, y + 1, 17 * s, null, 'left', night);
+    ctx.font = '700 ' + Math.round(17 * s) + 'px ' + FONT;
+    x += ctx.measureText(String(flops)).width + 18 * s;
+    if (showLevel) haloText(fmtTime(G.time), x, y + 1, 17 * s, null, 'left', night);
   }
 
   function hudSolo() {
@@ -1402,10 +1320,8 @@
       const y = G.touchMode ? H - 150 * s : H - 44 * s;
       const l1 = G.touchMode ? 'arrows spin you. you bounce the way you point' : '← → (or A D) spin you. you bounce the way you point';
       const l2 = G.touchMode ? 'hold the orange button for a big bounce. land a flip for a boost' : 'hold space for a big bounce. land a flip for a boost';
-      const l3 = G.touchMode ? 'cat button = cat jump: kick a cat off and launch off it' : '↓ = cat jump: kick a cat off and launch off it (costs a cat)';
-      haloText(l1, W / 2, y - 22 * s, 16 * s, null, 'center', night);
-      haloText(l2, W / 2, y + 1 * s, 14 * s, '#5D6680', 'center', night);
-      haloText(l3, W / 2, y + 21 * s, 14 * s, '#5D6680', 'center', night);
+      haloText(l1, W / 2, y - 12 * s, 16 * s, null, 'center', night);
+      haloText(l2, W / 2, y + 12 * s, 14 * s, '#5D6680', 'center', night);
     }
   }
 
@@ -1487,7 +1403,6 @@
   // ---------------- public API ----------------
   function pause() {
     if (G.paused || !G.L) return;
-    if (G.state === 'out') return PP.ui.outOfCats();
     G.paused = true;
     AU.chargeStop();
     PP.poki.gameplayStop();
@@ -1538,14 +1453,6 @@
     restart,
     pause,
     resume,
-    // continue after running out of cats (rewarded ad)
-    addLives(n) {
-      G.lives = Math.max(0, G.lives) + n;
-      G.state = 'play';
-      G.paused = false;
-      for (const p of G.players) if (p.state === 'dead') respawn(p);
-      last = performance.now();
-    },
     setTrail(id) {
       save.d.trail = id;
       save.write();

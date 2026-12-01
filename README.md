@@ -2,7 +2,7 @@
 
 A cat on a pogo stick. Spin to aim, bounce where you point, get the cat into the box.
 
-You get 9 cats per level. Every wipeout leaves a cat behind that you can bounce off like a trampoline, and ↓ does a cat jump: your cat kicks off the pogo and you launch off it in whatever direction you're pointing. Some ledges are too high for a normal jump, so you either land a flip first (boosts your next bounce) or spend a cat as a launch pad. Finish with 7+ cats left for 3 stars.
+Every wipeout leaves the cat where it fell, and you can bounce off it like a trampoline, so the hard spots slowly fill up with cats. Land a full flip and your next bounce goes higher. You respawn at the last checkpoint, and fewer flops means more stars (2 or fewer = 3 stars).
 
 ## Run it
 
@@ -23,7 +23,6 @@ Then open http://localhost:47322
 |---|---|---|
 | Spin | A / D or ← / → | the two arrow buttons |
 | Big bounce | hold Space / W / ↑, let go | hold the orange button |
-| Cat jump | S / ↓ (kick your cat off and launch off it, costs a cat) | the cat button |
 | Pause | Esc or P | pause button |
 | Restart level | R | pause menu |
 
