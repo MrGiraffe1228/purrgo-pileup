@@ -56,6 +56,10 @@
       sign(x, t, text) {
         o.signs.push({ x, y: -t, text });
       },
+      // a small handwritten note in the level (no sign board)
+      note(x, t, text) {
+        (o.notes = o.notes || []).push({ x, y: -t, text });
+      },
     };
     return b;
   }
@@ -85,6 +89,7 @@
     {
       name: 'Charge It',
       world: 0,
+      intro: 'too high? press ↓ to drop a cat, then bounce off it',
       build(b) {
         b.spawn(0, 0);
         b.isl(-160, 0, 320);
@@ -96,11 +101,15 @@
         b.cp(865, 520);
         b.coins(950, 600, 1010, 640, 2);
         b.isl(1060, 680, 160);
-        b.isl(1320, 820, 160);
-        b.coin(1400, 890);
-        b.isl(1580, 940, 280);
-        b.coin(1650, 1010);
-        b.goal(1780, 940);
+        // the wall at the end is too tall for a normal charged bounce:
+        // bounce off a dropped cat (or land a flip first) to get up there
+        b.isl(1280, 820, 240);
+        b.cp(1330, 820);
+        b.note(1420, 980, 'drop a cat (↓) and bounce off it');
+        b.coins(1540, 1000, 1580, 1200, 3);
+        b.isl(1600, 1290, 280);
+        b.coin(1680, 1360);
+        b.goal(1800, 1290);
       },
     },
     {

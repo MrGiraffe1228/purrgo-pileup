@@ -55,6 +55,10 @@
   .stats span { font-size: 14px; color: #6A7390; }
   .stats b { font-size: 26px; font-weight: 800; }
   .stats i { font-style: normal; font-size: 13px; color: var(--orange); font-weight: 700; }
+  .star { width: 1em; height: 1em; fill: #E6DFD2; }
+  .star.on { fill: var(--mustard); }
+  .bigstars { font-size: 34px; display: flex; justify-content: center; gap: 4px; margin: -2px 0 10px; }
+  .lstars { display: flex; gap: 1px; font-size: 15px; min-height: 15px; }
 
   .lgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
   .lvl { font: inherit; color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; padding: 10px 4px 8px; cursor: pointer;
@@ -90,6 +94,7 @@
   #tL { left: max(16px, env(safe-area-inset-left)); bottom: max(20px, env(safe-area-inset-bottom)); width: 82px; height: 82px; }
   #tR { left: calc(max(16px, env(safe-area-inset-left)) + 94px); bottom: max(20px, env(safe-area-inset-bottom)); width: 82px; height: 82px; }
   #tJ { right: max(18px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); width: 112px; height: 112px; background: rgba(238,138,60,.9); color: var(--paper); font-size: 18px; }
+  #tF { right: calc(max(18px, env(safe-area-inset-right)) + 124px); bottom: max(26px, env(safe-area-inset-bottom)); width: 70px; height: 70px; font-size: 14px; }
 
   .adstub { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0,0,0,.7); }
   .adstub-card { background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 20px 26px; font-weight: 700; font-size: 18px; text-align: center; }
@@ -123,6 +128,7 @@
   <div class="tbtn" id="tL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 13a7 7 0 1 1-3-6.6"/><path d="M16.5 2.5l-.4 4.2 4.1.6"/></svg></div>
   <div class="tbtn" id="tR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a7 7 0 1 0 3-6.6"/><path d="M7.5 2.5l.4 4.2-4.1.6"/></svg></div>
   <div class="tbtn" id="tJ">hold</div>
+  <div class="tbtn" id="tF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 9 6.5 3.5 10 7h4l3.5-3.5L19 9v4.5a7 7 0 0 1-14 0Z"/><path d="M9 12.5l2 2M11 12.5l-2 2M13 12.5l2 2M15 12.5l-2 2"/></svg></div>
 </div>
 
 <div id="panel" class="hidden"></div>

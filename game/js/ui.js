@@ -14,6 +14,8 @@
   const save = () => PP.save.d;
 
   const ICON = {
+    star: (on) => `<svg class="star ${on ? 'on' : ''}" viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.7l-5.6 3.1 1.3-6.2L3 9.3l6.3-.7z" stroke="#26304A" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+    stars: (n) => [1, 2, 3].map((i) => ICON.star(i <= n)).join(''),
     fish: '<svg class="ico" viewBox="0 0 24 16"><path d="M2 8C6 1.5 12 2 15.5 6.5L21 2.5v11L15.5 9.5C12 14 6 14.5 2 8Z" fill="#E9B949" stroke="#26304A" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="7.2" r="1.2" fill="#26304A"/></svg>',
     tv: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.3 9.3v5.4l4.4-2.7z" fill="currentColor"/></svg>',
   };
@@ -100,9 +102,9 @@
       html += '<div class="lgrid">';
       PP.levels.forEach((lv, i) => {
         const locked = !game().DEV && i + 1 > s.unlocked;
-        const best = s.best[i];
+        const st = (s.stars || {})[i] || 0;
         html += `<button class="lvl w${lv.world} ${locked ? 'locked' : ''}" data-act="${locked ? 'nope' : 'lvl'}" data-i="${i}" data-mode="${mode}">
-            <b>${label(i)}</b><span>${locked ? 'locked' : best != null ? PP.fmtTime(best) : s.cleared[i] ? 'done' : '&nbsp;'}</span></button>`;
+            <b>${label(i)}</b><span class="lstars">${locked ? 'locked' : st ? ICON.stars(st) : '&nbsp;'}</span></button>`;
       });
       html += `</div><button class="btn" data-act="back">back</button>`;
       show('levels', html);
@@ -145,9 +147,10 @@
         'complete',
         `<h1>${st.beat ? 'you finished the game' : label(st.idx) + ' done'}</h1>
          <canvas class="celebrate" width="240" height="150"></canvas>
+         <div class="bigstars">${ICON.stars(st.stars)}</div>
          <div class="stats">
+           <div><span>cats left</span><b>${st.lives}/9</b></div>
            <div><span>time</span><b>${PP.fmtTime(st.time)}</b>${st.newBest ? '<i>new best</i>' : ''}</div>
-           <div><span>flops</span><b>${st.flops}</b></div>
            <div><span>fish</span><b>+${st.fish}</b></div>
          </div>
          <div class="col">
@@ -163,6 +166,18 @@
             A.drawGoalFront(c, g, t);
           });
         }
+      );
+    },
+
+    outOfCats() {
+      show(
+        'out',
+        `<h1>out of cats</h1>
+         <p class="sub">all 9 are lying around the level somewhere</p>
+         <div class="col">
+           <button class="btn main" data-act="retry" data-primary>try again</button>
+           <button class="btn" data-act="morecats">${ICON.tv} watch an ad for 3 more cats</button>
+         </div>`
       );
     },
 
@@ -325,6 +340,18 @@
       case 'replay':
         hide();
         return g.play(g.G.idx, 'solo');
+      case 'retry':
+        hide();
+        return g.play(g.G.idx, 'solo');
+      case 'morecats':
+        hide();
+        return PP.poki.rewardedBreak().then((ok) => {
+          if (ok) g.addLives(3);
+          else {
+            ui.outOfCats();
+            ui.toast("the ad didn't finish");
+          }
+        });
       case 'rematch':
         hide();
         return g.play(g.G.idx, 'versus');

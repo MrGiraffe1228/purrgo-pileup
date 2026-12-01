@@ -1,6 +1,8 @@
 # Purrgo Pileup
 
-A cat on a pogo stick. Spin to aim, bounce where you point, flip for a bigger bounce, get the cat into the box.
+A cat on a pogo stick. Spin to aim, bounce where you point, get the cat into the box.
+
+You get 9 cats per level. Every wipeout leaves a cat behind that you can bounce off like a trampoline, and you can drop one on purpose. Some ledges are too high for a normal jump, so you either land a flip first (boosts your next bounce) or spend a cat as a launch pad. Finish with 7+ cats left for 3 stars.
 
 ## Run it
 
@@ -21,6 +23,7 @@ Then open http://localhost:47322
 |---|---|---|
 | Spin | A / D or ← / → | the two arrow buttons |
 | Big bounce | hold Space / W / ↑, let go | hold the orange button |
+| Drop a cat | S / ↓ | the cat button |
 | Pause | Esc or P | pause button |
 | Restart level | R | pause menu |
 

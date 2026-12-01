@@ -138,6 +138,10 @@
       noise(0.12, 0.18, 700, 200);
       osc('sawtooth', 392, 175, 0.65, 0.09, { delay: 0.1, lp: 1000, vib: 7, vibDepth: 16 });
     },
+    plop() {
+      osc('sine', 520, 180, 0.14, 0.22);
+      noise(0.08, 0.1, 600, 250, { type: 'lowpass' });
+    },
     thud() {
       osc('sine', 120, 55, 0.1, 0.18);
     },
